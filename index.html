@@ -133,13 +133,13 @@ function scrollSel(){var sc=cur(),r=LS.children[sc.sel];if(!r)return;
  if(r.offsetTop<sc.top)sc.top=r.offsetTop;
  if(r.offsetTop+r.offsetHeight>sc.top+LS.clientHeight)sc.top=r.offsetTop+r.offsetHeight-LS.clientHeight;
  LS.scrollTop=sc.top}
-var AC=null,clickBuf=null,btnBuf=null,GAINS=[0,.05,.12,.25],SVN=['No','Basso','Medio','Alto'];
-function lvl(){return S.set.sv!=null?S.set.sv:(S.set.snd===0?0:1)}
+var AC=null,clickBuf=null,btnBuf=null,GAINS=[0,.012,.025,.06,.15],SVN=['No','Minimo','Basso','Medio','Alto'];
+function lvl(){return S.set.sv2!=null?S.set.sv2:(S.set.snd===0?0:1)}
 function mkBuf(ms,hz,nz,dec){var sr=AC.sampleRate,n=Math.floor(sr*ms/1000),b=AC.createBuffer(1,n,sr),d=b.getChannelData(0);
  for(var i=0;i<n;i++){var t=i/n;d[i]=((Math.random()*2-1)*nz+Math.sin(6.2832*hz*i/sr))*Math.pow(1-t,dec)}return b}
 function initAC(){if(AC){try{if(AC.state==='suspended'&&AC.resume)AC.resume()}catch(e){}return}
  var C=window.AudioContext||window.webkitAudioContext;if(!C)return;
- try{AC=new C();clickBuf=mkBuf(14,1900,.35,6);btnBuf=mkBuf(22,1100,.25,5);
+ try{AC=new C();clickBuf=mkBuf(12,1500,.25,6);btnBuf=mkBuf(20,950,.2,5);
   var u=AC.createBufferSource();u.buffer=AC.createBuffer(1,1,22050);u.connect(AC.destination);if(u.start)u.start(0);else u.noteOn(0)}catch(e){AC=null}}
 function tick(btn){var l=lvl(),buf=btn?btnBuf:clickBuf;if(!l||!AC||!buf)return;
  try{var u=AC.createBufferSource(),g=AC.createGain?AC.createGain():AC.createGainNode();u.buffer=buf;g.gain.value=GAINS[l];u.connect(g);g.connect(AC.destination);if(u.start)u.start(0);else u.noteOn(0)}catch(e){}}
@@ -248,7 +248,7 @@ function mvFrom(){return {title:'Sposta brani',sel:0,build:function(){
  var r=[{t:'Tutti i brani',v:S.songs.length+' \u203A',ok:function(){push(mvSel(null))}}];
  S.pls.forEach(function(p){r.push({t:p.n,v:p.ids.filter(byId).length+' \u203A',ok:function(){push(mvSel(p))}})});
  return r}}}
-function svc(d){S.set.sv=(lvl()+d+4)%4;save();draw();initAC();tick(true)}
+function svc(d){S.set.sv2=(lvl()+d+5)%5;save();draw();initAC();tick(true)}
 function setScreen(){return {title:'Impostazioni',build:function(){return [
  {t:'Importa musica',v:'\u203A',ok:openImport},
  {t:'Elimina brano',v:'\u203A',ok:function(){push(delScreen())}},
