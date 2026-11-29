@@ -212,6 +212,13 @@ function delSong(id){var i;for(i=0;i<S.songs.length;i++)if(S.songs[i].id==id){S.
 function delScreen(){return {title:'Elimina brano',build:function(){
  var l=sortedIds().map(function(id){var o=byId(id);return {t:o.t,ok:function(){if(confirm('Eliminare "'+o.t+'"?'))delSong(id)}}});
  return l.length?l:[{t:'Nessun brano'}]}}}
+function artKey(s){var a=(s.a||'').replace(/^\s+|\s+$/g,'');return a?(nkey(a)||a.toLowerCase()):''}
+function artists(){var m={},l=[];S.songs.forEach(function(s){var k=artKey(s);if(!m[k]){m[k]={k:k,n:k?(s.a||'').replace(/^\s+|\s+$/g,''):'Sconosciuto',ids:[]};l.push(m[k])}m[k].ids.push(s.id)});
+ l.sort(function(x,y){if(!x.k)return 1;if(!y.k)return -1;return cmpS({t:x.n.replace(/^the\s+/i,'')},{t:y.n.replace(/^the\s+/i,'')})});return l}
+function artScreen(k,n){return {title:n,build:function(){var ids=S.songs.filter(function(s){return artKey(s)===k}).map(function(s){return s.id});
+ var r=songItems(sortIds(ids));return r.length?r:[{t:'Nessun brano'}]}}}
+function artsScreen(){return {title:'Artisti',build:function(){var l=artists();
+ return l.length?l.map(function(a){return {t:a.n,v:a.ids.length+' \u203A',ok:function(){push(artScreen(a.k,a.n))}}}):[{t:'Nessun brano: importa',ok:openImport}]}}}
 function mvDo(src,dst,ids){var add=ids.filter(function(id){return dst.ids.indexOf(id)<0});dst.ids=dst.ids.concat(add);
  if(src)src.ids=src.ids.filter(function(id){return ids.indexOf(id)<0});
  save();var n=ids.length;stack.splice(2);draw();
@@ -245,6 +252,7 @@ function setScreen(){return {title:'Impostazioni',build:function(){return [
  {t:'Cancella libreria',ok:function(){if(confirm('Cancellare tutti i brani e le playlist?')){S.songs=[];S.pls=[];Q=[];Q0=[];mode=0;A.loop=false;icons();A.pause();clearAll();save();draw()}}}]}}}
 function mainScreen(){return {title:'VintagePod',build:function(){var r=[
  {t:'Brani',v:'\u203A',ok:function(){push({title:'Brani',build:function(){return S.songs.length?songItems(sortedIds()):[{t:'Nessun brano: importa',ok:openImport}]}})}},
+ {t:'Artisti',v:'\u203A',ok:function(){push(artsScreen())}},
  {t:'Playlist',v:'\u203A',ok:function(){push(plsScreen())}},
  {t:'Shuffle brani',ok:function(){if(S.songs.length){var l=sortedIds();playQ(l,Math.floor(Math.random()*l.length),1)}}}];
  if(Q.length)r.splice(0,0,{t:'In riproduzione',v:'\u203A',ok:function(){push({title:'In riproduzione',np:true})}});
