@@ -342,22 +342,23 @@ function thumb(b,cb){if(!b)return cb(null);var im=new Image(),u=URL.createObject
  im.onload=function(){var k=Math.min(1,300/Math.max(im.width,im.height)),c=document.createElement('canvas');
   c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
-  var d=null;try{d=c.toDataURL('image/jpeg',.8)}catch(z){}cb(d)};
- im.onerror=function(){URL.revokeObjectURL(u);cb(null)};im.src=u}
+  var d=null;try{d=c.toDataURL('image/jpeg',.8)}catch(z){}c.width=c.height=0;c=null;im.onload=im.onerror=null;im.src='';im=null;cb(d)};
+ im.onerror=function(){URL.revokeObjectURL(u);im.onload=im.onerror=null;cb(null)};im.src=u}
 
 /* ---- importazione ---- */
+function dup(k){for(var q=0;q<S.songs.length;q++)if(S.songs[q].k===k)return true;return false}
 function runImport(jobs,sug){var added=[],i=0,sc={title:'Importazione',items:[{t:'Preparo...'}]};push(sc);
  (function nx(){if(i>=jobs.length){stack.pop();if(added.length)return choosePl(added,sug);draw();return alert('Nessun brano riconosciuto.')}
-  var j=jobs[i++],fin=false,tm;sc.items[0].t=i+'/'+jobs.length+' '+j.name;draw();
-  var step=function(){if(fin)return;fin=true;clearTimeout(tm);setTimeout(nx,0)};
+  var j=jobs[i++],fin=false,tm;if(j.k&&dup(j.k)){return setTimeout(nx,0)}sc.items[0].t=i+'/'+jobs.length+' '+j.name;draw();
+  var step=function(){if(fin)return;fin=true;clearTimeout(tm);setTimeout(nx,250)};
   tm=setTimeout(step,60000);
   try{j.blob(function(b,t0){if(fin)return;(t0?function(f){f(t0)}:function(f){sniff(b,f)})(function(ty){if(fin)return;if(!ty)return step();
    if(!t0)b=b.slice(0,b.size,ty);
    readMeta(b,ty,function(m){if(fin)return;thumb(m.p,function(c){if(fin)return;var id=nid();
-    put(id,b,function(){if(fin)return;var ok=function(){if(fin)return;S.songs.push({id:id,t:m.t||title(j.name),a:m.a||j.folder||'',al:m.al||''});added.push(id);step()};
+    put(id,b,function(){if(fin)return;var ok=function(){if(fin)return;S.songs.push({id:id,k:j.k||'',t:m.t||title(j.name),a:m.a||j.folder||'',al:m.al||''});added.push(id);save();m=null;c=null;step()};
      if(c)put('c_'+id,c,ok);else ok()})})})})})}catch(e){step()}})()}
 $('fm').onchange=function(){var f=this.files,jobs=[];
- for(var i=0;i<f.length;i++)(function(x){jobs.push({name:x.name,blob:function(cb){cb(x)}})})(f[i]);
+ for(var i=0;i<f.length;i++)(function(x){jobs.push({name:x.name,k:x.name+'|'+x.size,blob:function(cb){cb(x)}})})(f[i]);
  this.value='';if(jobs.length)runImport(jobs)};
 /* ---- lettura ZIP a basso consumo di memoria (nessuna libreria): legge solo l'indice e, brano per brano, i suoi byte ---- */
 var LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],
@@ -385,7 +386,7 @@ function inflate(src,size){var out=new Uint8Array(size),op=0,sp=0,bb=0,bc=0,last
 function u8str(u){var s='',i;for(i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return s}
 function dname(u,utf){var s=u8str(u);if(utf){try{return decodeURIComponent(escape(s))}catch(e){}}return s}
 function zjob(f,name,me,cz,uz,lo){var parts=name.split('/'),n=parts.pop(),folder=parts.pop()||'';
- return {name:n,folder:folder,blob:function(cb){
+ return {name:n,folder:folder,k:name+'|'+uz,blob:function(cb){
   rd(f,lo,lo+30,function(h){if(!h||h.byteLength<30)return cb(new Blob([]));var hv=new DataView(h),s=lo+30+hv.getUint16(26,true)+hv.getUint16(28,true);
    if(me==0)return rd(f,s,s+cz,function(d){if(!d)return cb(new Blob([]));var u=new Uint8Array(d),ty=sniffU(u.subarray(0,16));cb(ty?new Blob([u],{type:ty}):new Blob([u]),ty)});
    if(me!=8)return cb(new Blob([]));
