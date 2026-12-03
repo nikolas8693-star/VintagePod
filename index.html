@@ -346,16 +346,21 @@ function thumb(b,cb){if(!b)return cb(null);var im=new Image(),u=URL.createObject
  im.onerror=function(){URL.revokeObjectURL(u);im.onload=im.onerror=null;cb(null)};im.src=u}
 
 /* ---- importazione ---- */
-function dup(k){for(var q=0;q<S.songs.length;q++)if(S.songs[q].k===k)return true;return false}
-function runImport(jobs,sug){var added=[],i=0,sc={title:'Importazione',items:[{t:'Preparo...'}]};push(sc);
- (function nx(){if(i>=jobs.length){stack.pop();if(added.length)return choosePl(added,sug);draw();return alert('Nessun brano riconosciuto.')}
-  var j=jobs[i++],fin=false,tm;if(j.k&&dup(j.k)){return setTimeout(nx,0)}sc.items[0].t=i+'/'+jobs.length+' '+j.name;draw();
+function dup(k){for(var q=0;q<S.songs.length;q++)if(S.songs[q].k===k)return S.songs[q].id;return ''}
+function pickPl(sug,cb){push({title:'Aggiungi a playlist',build:function(){
+  var r=S.pls.map(function(p){return {t:p.n,v:String(p.ids.length),ok:function(){back();cb(p,false)}}});
+  r.push({t:'+ Nuova playlist',ok:function(){var n=prompt('Nome della playlist',sug||'');if(n){var np={n:n,ids:[]};S.pls.push(np);save();back();cb(np,true)}}});
+  r.push({t:'Solo in Brani',ok:function(){back();cb(null,false)}});return r}})}
+function runImport(jobs,sug){pickPl(sug,function(pl,nw){doImport(jobs,pl,nw)})}
+function doImport(jobs,pl,nw){var added=[],i=0,sc={title:'Importazione',items:[{t:'Preparo...'}]};push(sc);
+ (function nx(){if(i>=jobs.length){stack.pop();if(nw&&!pl.ids.length)S.pls.splice(S.pls.indexOf(pl),1);save();draw();if(!added.length&&!(pl&&pl.ids.length))alert('Nessun brano riconosciuto.');return}
+  var j=jobs[i++],fin=false,tm;var dk=j.k&&dup(j.k);if(dk){if(pl&&pl.ids.indexOf(dk)<0){pl.ids.push(dk);save()}return setTimeout(nx,0)}sc.items[0].t=i+'/'+jobs.length+' '+j.name;draw();
   var step=function(){if(fin)return;fin=true;clearTimeout(tm);setTimeout(nx,250)};
   tm=setTimeout(step,60000);
   try{j.blob(function(b,t0){if(fin)return;(t0?function(f){f(t0)}:function(f){sniff(b,f)})(function(ty){if(fin)return;if(!ty)return step();
    if(!t0)b=b.slice(0,b.size,ty);
    readMeta(b,ty,function(m){if(fin)return;thumb(m.p,function(c){if(fin)return;var id=nid();
-    put(id,b,function(){if(fin)return;var ok=function(){if(fin)return;S.songs.push({id:id,k:j.k||'',t:m.t||title(j.name),a:m.a||j.folder||'',al:m.al||''});added.push(id);save();m=null;c=null;step()};
+    put(id,b,function(){if(fin)return;var ok=function(){if(fin)return;S.songs.push({id:id,k:j.k||'',t:m.t||title(j.name),a:m.a||j.folder||'',al:m.al||''});added.push(id);if(pl)pl.ids.push(id);save();m=null;c=null;step()};
      if(c)put('c_'+id,c,ok);else ok()})})})})})}catch(e){step()}})()}
 $('fm').onchange=function(){var f=this.files,jobs=[];
  for(var i=0;i<f.length;i++)(function(x){jobs.push({name:x.name,k:x.name+'|'+x.size,blob:function(cb){cb(x)}})})(f[i]);
